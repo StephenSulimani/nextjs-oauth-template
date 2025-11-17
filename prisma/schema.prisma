@@ -1,0 +1,52 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+    provider = "prisma-client-js"
+    output   = "./generated/prisma"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+enum Provider {
+    google
+    github
+    linkedin
+}
+
+model User {
+    id           String    @id @default(uuid())
+    email        String    @unique
+    passwordHash String? // Only for users that login with email/password
+    accounts     Account[] // OAuth provider links
+    sessions     Session[] // Persistent sessions
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+}
+
+model Account {
+    id             String   @id @default(uuid())
+    provider       Provider
+    providerUserId String
+    accessToken    String
+    refreshToken   String?
+
+    userId String
+    user   User   @relation(fields: [userId], references: [id])
+
+    @@unique([provider, providerUserId])
+}
+
+model Session {
+    id     String @id @default(uuid())
+    userId String
+    user   User   @relation(fields: [userId], references: [id])
+    jwt    String
+
+    createdAt DateTime @default(now())
+    expiresAt DateTime
+}
